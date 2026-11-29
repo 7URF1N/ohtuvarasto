@@ -50,6 +50,48 @@ def test_tavaraa_voi_lisata_ja_ottaa(test_client):
     assert b"4</td>" in oton_jalkeen.data
 
 
+def test_varastoon_lisays_rajoittuu_vapaaseen_kapasiteettiin(test_client):
+    test_client.post(
+        "/", data={"toiminto": "luo", "nimi": "Mehu", "tilavuus": "10"}
+    )
+    test_client.post(
+        "/", data={"toiminto": "lisaa", "varasto": "0", "maara": "7"}
+    )
+
+    vastaus = test_client.post(
+        "/",
+        data={"toiminto": "lisaa", "varasto": "0", "maara": "6"},
+        follow_redirects=True,
+    )
+
+    assert "Varastoon Mehu lisättiin 3." in vastaus.get_data(as_text=True)
+    assert (
+        b"<td>10</td>\n                            <td>0</td>"
+        in vastaus.data
+    )
+
+
+def test_varastosta_otto_rajoittuu_saldoon(test_client):
+    test_client.post(
+        "/", data={"toiminto": "luo", "nimi": "Mehu", "tilavuus": "10"}
+    )
+    test_client.post(
+        "/", data={"toiminto": "lisaa", "varasto": "0", "maara": "7"}
+    )
+
+    vastaus = test_client.post(
+        "/",
+        data={"toiminto": "ota", "varasto": "0", "maara": "10"},
+        follow_redirects=True,
+    )
+
+    assert "Varastosta Mehu otettiin 7." in vastaus.get_data(as_text=True)
+    assert (
+        b"<td>0</td>\n                            <td>10</td>"
+        in vastaus.data
+    )
+
+
 @pytest.mark.parametrize(
     "data, virhe",
     [
