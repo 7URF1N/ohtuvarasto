@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="fi">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ohtuvarasto</title>
+    <style>
+        :root { color-scheme: light; font-family: system-ui, sans-serif; color: #172b24; background: #f3f6f2; }
+        body { max-width: 960px; margin: 0 auto; padding: 2rem 1rem; }
+        header { margin-bottom: 2rem; }
+        h1 { margin-bottom: .25rem; color: #174b36; }
+        .intro { margin-top: 0; color: #52645a; }
+        .panel { background: white; border: 1px solid #dce5dd; border-radius: 12px; padding: 1.25rem; margin: 1rem 0; box-shadow: 0 3px 12px #193b2510; }
+        .forms { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem; }
+        label { display: block; font-weight: 600; margin: .75rem 0 .3rem; }
+        input, select, button { box-sizing: border-box; width: 100%; min-height: 2.6rem; padding: .55rem .7rem; border: 1px solid #bdcbc0; border-radius: 7px; font: inherit; }
+        button { margin-top: 1rem; border: 0; background: #176341; color: white; font-weight: 700; cursor: pointer; }
+        button:hover { background: #104b30; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: .8rem .6rem; border-bottom: 1px solid #e5ebe6; }
+        th { color: #52645a; font-size: .9rem; }
+        .message { padding: .8rem 1rem; border-radius: 7px; margin: .7rem 0; }
+        .virhe { color: #842c21; background: #fff0ed; }
+        .onnistui { color: #175637; background: #e9f6ed; }
+        .empty { color: #52645a; }
+        @media (max-width: 520px) { body { padding: 1rem .7rem; } th, td { padding: .65rem .3rem; font-size: .9rem; } }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Ohtuvarasto</h1>
+        <p class="intro">Hallitse varastoja ja niiden saldoja yhdessä paikassa.</p>
+    </header>
+
+    {% for luokka, viesti in get_flashed_messages(with_categories=true) %}
+        <p class="message {{ luokka }}" role="status">{{ viesti }}</p>
+    {% endfor %}
+
+    <section class="panel" aria-labelledby="varastot-otsikko">
+        <h2 id="varastot-otsikko">Varastot</h2>
+        {% if varastot %}
+            <table>
+                <thead><tr><th>Nimi</th><th>Tilavuus</th><th>Saldo</th><th>Vapaana</th></tr></thead>
+                <tbody>
+                    {% for kohde in varastot %}
+                        <tr>
+                            <td>{{ kohde.nimi }}</td>
+                            <td>{{ "%g"|format(kohde.varasto.tilavuus) }}</td>
+                            <td>{{ "%g"|format(kohde.varasto.saldo) }}</td>
+                            <td>{{ "%g"|format(kohde.varasto.paljonko_mahtuu()) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p class="empty">Varastoja ei ole vielä luotu.</p>
+        {% endif %}
+    </section>
+
+    <div class="forms">
+        <section class="panel">
+            <h2>Luo varasto</h2>
+            <form method="post">
+                <input type="hidden" name="toiminto" value="luo">
+                <label for="nimi">Varaston nimi</label>
+                <input id="nimi" name="nimi" required maxlength="100" autocomplete="off">
+                <label for="tilavuus">Tilavuus</label>
+                <input id="tilavuus" name="tilavuus" type="number" min="0" step="any" required>
+                <button type="submit">Luo varasto</button>
+            </form>
+        </section>
+
+        <section class="panel">
+            <h2>Siirrä tavaraa</h2>
+            {% if varastot %}
+                <form method="post">
+                    <label for="varasto">Varasto</label>
+                    <select id="varasto" name="varasto" required>
+                        {% for kohde in varastot %}
+                            <option value="{{ loop.index0 }}">{{ kohde.nimi }}</option>
+                        {% endfor %}
+                    </select>
+                    <label for="maara">Määrä</label>
+                    <input id="maara" name="maara" type="number" min="0" step="any" required>
+                    <button type="submit" name="toiminto" value="lisaa">Lisää varastoon</button>
+                    <button type="submit" name="toiminto" value="ota">Ota varastosta</button>
+                </form>
+            {% else %}
+                <p class="empty">Luo ensin varasto, jotta voit siirtää tavaraa.</p>
+            {% endif %}
+        </section>
+    </div>
+</body>
+</html>
